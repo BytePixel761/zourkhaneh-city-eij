@@ -1,7 +1,7 @@
 name: zourkhaneh_city_eij
 description: Initial UI prototype for Zurkhaneh City of Eij.
 publish_to: 'none'
-version: 0.3.0+3
+version: 0.9.0+9
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  permission_handler: ^12.0.0
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:
@@ -21,4 +21,6 @@ flutter:
   assets:
     - assets/zurkhaneh_hero.jpg
     - assets/gallery/
+    - assets/training/
+    - assets/pioneers/
     - assets/logo.png

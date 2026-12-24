@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'extras.dart';
 import 'pages.dart';
+import 'training.dart';
 
 void main() => runApp(const ZurkhanehApp());
 
@@ -33,43 +34,18 @@ class ZurkhanehApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  int selectedTab = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => Permission.notification.request());
-  }
-
-  void open(Widget page) {
+  void open(BuildContext context, Widget page) {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  void openNews() => open(const EntryPage(title: 'اخبار و اطلاعیه‌ها', intro: 'تازه‌ترین خبرهای زورخانه', entries: news));
+  void openNews(BuildContext context) => open(context, const EntryPage(title: 'اخبار و اطلاعیه‌ها', intro: 'تازه‌ترین خبرهای زورخانه', entries: news));
 
-  void openPrograms() => open(const EntryPage(title: 'برنامه‌ها و رویدادها', intro: 'برنامه نمونه است و زمان‌های قطعی پس از اعلام زورخانه جایگزین می‌شود.', entries: programs));
+  void openPrograms(BuildContext context) => open(context, const EntryPage(title: 'برنامه‌ها و رویدادها', intro: 'برنامه نمونه است و زمان‌های قطعی پس از اعلام زورخانه جایگزین می‌شود.', entries: programs));
 
-  Future<void> askNotifications() async {
-    final status = await Permission.notification.request();
-    if (!mounted) return;
-    if (status.isPermanentlyDenied) {
-      await openAppSettings();
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(status.isGranted ? 'دسترسی اعلان‌ها فعال است.' : 'دسترسی اعلان‌ها داده نشد.'),
-    ));
-  }
-
-  void showSection(String title) {
+  void showSection(BuildContext context, String title) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('بخش «$title» در مرحله بعد تکمیل می‌شود.'),
@@ -88,40 +64,43 @@ class _HomePageState extends State<HomePage> {
           bottom: false,
           child: CustomScrollView(
             slivers: [
-              SliverToBoxAdapter(child: _topHeader()),
+              SliverToBoxAdapter(child: _topHeader(context)),
               SliverToBoxAdapter(child: _hero()),
               SliverToBoxAdapter(child: _sectionTitle('بخش‌های زورخانه')),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 sliver: SliverGrid(
                   delegate: SliverChildListDelegate([
-                    _FeatureTile(icon: Icons.calendar_month_rounded, title: 'برنامه‌ها و رویدادها', onTap: openPrograms),
-                    _FeatureTile(icon: Icons.fitness_center_rounded, title: 'تمرینات و آموزش‌ها', onTap: () => open(const EntryPage(title: 'تمرینات و آموزش‌ها', intro: 'آشنایی با بخش‌های ورزش زورخانه‌ای. تمرین را زیر نظر مربی انجام دهید.', entries: trainings))),
-                    _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => open(const EntryPage(title: 'مسابقات و افتخارات', intro: 'مسابقه‌ها و مقام‌های ورزشکاران ایج', entries: honors))),
-                    _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => open(const EntryPage(title: 'معرفی زورخانه', intro: 'زورخانه، مکتب پهلوانی و جوانمردی', entries: about))),
-                    _FeatureTile(icon: Icons.photo_library_rounded, title: 'گالری تصاویر', onTap: () => open(const GalleryPage())),
-                    _FeatureTile(icon: Icons.campaign_rounded, title: 'اخبار و اطلاعیه‌ها', onTap: openNews),
+                    _FeatureTile(icon: Icons.calendar_month_rounded, title: 'برنامه‌ها و رویدادها', onTap: () => openPrograms(context)),
+                    _FeatureTile(icon: Icons.fitness_center_rounded, title: 'تمرینات و آموزش‌ها', onTap: () => open(context, const TrainingPage())),
+                    _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => open(context, const EntryPage(title: 'مسابقات و افتخارات', intro: 'مسابقه‌ها و مقام‌های ورزشکاران ایج', entries: honors))),
+                    _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => open(context, const EntryPage(title: 'معرفی زورخانه', intro: 'زورخانه، مکتب پهلوانی و جوانمردی', entries: about))),
+                    _FeatureTile(icon: Icons.photo_library_rounded, title: 'گالری تصاویر', onTap: () => open(context, const GalleryPage())),
+                    _FeatureTile(icon: Icons.campaign_rounded, title: 'اخبار و اطلاعیه‌ها', onTap: () => openNews(context)),
+                    _FeatureTile(icon: Icons.contact_phone_rounded, title: 'تماس و ثبت‌نام', onTap: () => open(context, const ContactPage())),
+                    _FeatureTile(icon: Icons.history_edu_rounded, title: 'پیشکسوتان و تاریخچه', onTap: () => open(context, const HeritagePage())),
+                    _FeatureTile(icon: Icons.menu_book_rounded, title: 'شعر زورخانه', onTap: () => open(context, const PoemsPage())),
                   ]),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 1.4,
+                    mainAxisExtent: 118,
                   ),
                 ),
               ),
               SliverToBoxAdapter(child: _sectionTitle('در یک نگاه')),
-              SliverToBoxAdapter(child: _informationPanels()),
+              SliverToBoxAdapter(child: _informationPanels(context)),
               const SliverToBoxAdapter(child: SizedBox(height: 110)),
             ],
           ),
         ),
-        bottomNavigationBar: _bottomBar(),
+        bottomNavigationBar: _bottomBar(context),
       ),
     );
   }
 
-  Widget _topHeader() {
+  Widget _topHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
       decoration: const BoxDecoration(
@@ -134,7 +113,7 @@ class _HomePageState extends State<HomePage> {
       ),
       child: Row(
         children: [
-          ClipOval(child: Image.asset('assets/logo.png', width: 56, height: 56, fit: BoxFit.cover)),
+          ClipOval(child: Image.asset('assets/logo.png', width: 56, height: 56, fit: BoxFit.cover, cacheWidth: 192)),
           const Spacer(),
           Column(
             children: const [
@@ -143,7 +122,7 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           const Spacer(),
-          _roundAction(Icons.notifications_active_outlined, askNotifications),
+          _roundAction(Icons.notifications_active_outlined, () => openNews(context)),
         ],
       ),
     );
@@ -198,7 +177,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _informationPanels() {
+  Widget _informationPanels(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Column(
@@ -207,7 +186,7 @@ class _HomePageState extends State<HomePage> {
             icon: Icons.campaign_rounded,
             title: 'اخبار و اطلاعیه‌ها',
             action: 'مشاهده همه',
-            onTap: openNews,
+            onTap: () => openNews(context),
             child: Column(
               children: const [
                 _NewsLine(title: 'اطلاعیه‌ها و اخبار زورخانه', date: 'آخرین اطلاعیه‌ها'),
@@ -221,7 +200,7 @@ class _HomePageState extends State<HomePage> {
             icon: Icons.event_available_rounded,
             title: 'رویدادهای پیش‌رو',
             action: 'جزئیات بیشتر',
-            onTap: openPrograms,
+            onTap: () => openPrograms(context),
             child: Row(
               children: [
                 Container(
@@ -252,7 +231,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _bottomBar() {
+  Widget _bottomBar(BuildContext context) {
     final items = [
       (Icons.person_rounded, 'حساب کاربری'),
       (Icons.home_rounded, 'خانه'),
@@ -269,12 +248,11 @@ class _HomePageState extends State<HomePage> {
           height: 66,
           child: Row(
             children: List.generate(items.length, (i) {
-              final active = selectedTab == i;
+              final active = i == 1;
               return Expanded(
                 child: InkWell(
                   onTap: () {
-                    setState(() => selectedTab = i);
-                    if (i != 1) showSection(items[i].$2);
+                    if (i != 1) showSection(context, items[i].$2);
                   },
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
