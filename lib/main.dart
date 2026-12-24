@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'pages.dart';
 
 void main() => runApp(const ZurkhanehApp());
 
@@ -39,7 +41,33 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int selectedTab = 0;
+  int selectedTab = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => Permission.notification.request());
+  }
+
+  void open(Widget page) {
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  void openNews() => open(const EntryPage(title: 'اخبار و اطلاعیه‌ها', intro: 'تازه‌ترین خبرهای زورخانه', entries: news));
+
+  void openPrograms() => open(const EntryPage(title: 'برنامه‌ها و رویدادها', intro: 'برنامه نمونه است و زمان‌های قطعی پس از اعلام زورخانه جایگزین می‌شود.', entries: programs));
+
+  Future<void> askNotifications() async {
+    final status = await Permission.notification.request();
+    if (!mounted) return;
+    if (status.isPermanentlyDenied) {
+      await openAppSettings();
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(status.isGranted ? 'دسترسی اعلان‌ها فعال است.' : 'دسترسی اعلان‌ها داده نشد.'),
+    ));
+  }
 
   void showSection(String title) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -67,16 +95,18 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 sliver: SliverGrid(
                   delegate: SliverChildListDelegate([
-                    _FeatureTile(icon: Icons.calendar_month_rounded, title: 'برنامه‌ها و رویدادها', onTap: () => showSection('برنامه‌ها و رویدادها')),
-                    _FeatureTile(icon: Icons.fitness_center_rounded, title: 'تمرینات و آموزش‌ها', onTap: () => showSection('تمرینات و آموزش‌ها')),
-                    _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => showSection('مسابقات و افتخارات')),
-                    _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => showSection('معرفی زورخانه')),
+                    _FeatureTile(icon: Icons.calendar_month_rounded, title: 'برنامه‌ها و رویدادها', onTap: openPrograms),
+                    _FeatureTile(icon: Icons.fitness_center_rounded, title: 'تمرینات و آموزش‌ها', onTap: () => open(const EntryPage(title: 'تمرینات و آموزش‌ها', intro: 'آشنایی با بخش‌های ورزش زورخانه‌ای. تمرین را زیر نظر مربی انجام دهید.', entries: trainings))),
+                    _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => open(const EntryPage(title: 'مسابقات و افتخارات', intro: 'مسابقه‌ها و مقام‌های ورزشکاران ایج', entries: honors))),
+                    _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => open(const EntryPage(title: 'معرفی زورخانه', intro: 'زورخانه، مکتب پهلوانی و جوانمردی', entries: about))),
+                    _FeatureTile(icon: Icons.photo_library_rounded, title: 'گالری تصاویر', onTap: () => open(const GalleryPage())),
+                    _FeatureTile(icon: Icons.campaign_rounded, title: 'اخبار و اطلاعیه‌ها', onTap: openNews),
                   ]),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 1.65,
+                    childAspectRatio: 1.4,
                   ),
                 ),
               ),
@@ -104,7 +134,7 @@ class _HomePageState extends State<HomePage> {
       ),
       child: Row(
         children: [
-          _roundAction(Icons.settings_rounded, () => showSection('تنظیمات')),
+          ClipOval(child: Image.asset('assets/logo.png', width: 56, height: 56, fit: BoxFit.cover)),
           const Spacer(),
           Column(
             children: const [
@@ -113,7 +143,7 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           const Spacer(),
-          _roundAction(Icons.notifications_active_outlined, () => showSection('اعلان‌ها')),
+          _roundAction(Icons.notifications_active_outlined, askNotifications),
         ],
       ),
     );
@@ -144,36 +174,8 @@ class _HomePageState extends State<HomePage> {
         child: Stack(
           children: [
             AspectRatio(
-              aspectRatio: 2.15,
+              aspectRatio: 3.51,
               child: Image.asset('assets/zurkhaneh_hero.jpg', fit: BoxFit.cover),
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, navy.withOpacity(.88)],
-                    stops: const [0.42, 1],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 10, right: 10, bottom: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: navy.withOpacity(.88),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: gold, width: 1.2),
-                ),
-                child: const Text(
-                  'زورخانه، مکتب پهلوانی و جوانمردی',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.w800),
-                ),
-              ),
             ),
           ],
         ),
@@ -205,7 +207,7 @@ class _HomePageState extends State<HomePage> {
             icon: Icons.campaign_rounded,
             title: 'اخبار و اطلاعیه‌ها',
             action: 'مشاهده همه',
-            onTap: () => showSection('اخبار و اطلاعیه‌ها'),
+            onTap: openNews,
             child: Column(
               children: const [
                 _NewsLine(title: 'اطلاعیه‌ها و اخبار زورخانه', date: 'آخرین اطلاعیه‌ها'),
@@ -219,7 +221,7 @@ class _HomePageState extends State<HomePage> {
             icon: Icons.event_available_rounded,
             title: 'رویدادهای پیش‌رو',
             action: 'جزئیات بیشتر',
-            onTap: () => showSection('رویدادهای پیش‌رو'),
+            onTap: openPrograms,
             child: Row(
               children: [
                 Container(
