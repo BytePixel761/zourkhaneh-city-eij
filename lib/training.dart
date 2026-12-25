@@ -66,6 +66,7 @@ class TrainingPage extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: gold2)),
         child: ExpansionTile(
+          key: PageStorageKey<String>(title),
           leading: Icon(icon, color: gold),
           title: Text(title, style: const TextStyle(color: cream, fontSize: 14, fontWeight: FontWeight.w800)),
           subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(color: gold2, fontSize: 11)),

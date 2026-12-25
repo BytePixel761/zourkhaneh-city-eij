@@ -1,11 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'content.dart';
 import 'main.dart';
 import 'pages.dart';
+import 'remote.dart';
+
+// رقم‌های فارسی و عربی را به رقم لاتین تبدیل می‌کند.
+String latinDigits(String text) => text.replaceAllMapped(RegExp('[۰-۹٠-٩]'), (m) {
+      final c = m[0]!.codeUnitAt(0);
+      return '${c >= 0x06F0 ? c - 0x06F0 : c - 0x0660}';
+    });
+
+String phoneNumber() => latinDigits(setting('phone', contactPhone)).replaceAll(RegExp(r'[^0-9+]'), '');
+
+// آدرس بدون https (مثل t.me/name) هم باز می‌شود.
+Uri webUri(String text) {
+  final value = text.contains('://') ? text : 'https://$text';
+  return Uri.tryParse(value) ?? Uri.parse('https://example.com');
+}
 
 Future<void> openLink(BuildContext context, Uri uri) async {
+  // مقدارهای نمونه باز نمی‌شوند تا کاربر به شماره یا لینک ساختگی هدایت نشود.
+  if (uri.host == 'example.com' || uri.path == '09000000000') {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اطلاعات تماس هنوز ثبت نشده است.')));
+    return;
+  }
   var ok = false;
   try {
     ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -47,12 +68,13 @@ class _ContactPageState extends State<ContactPage> {
   }
 
   void register() {
-    if (name.text.trim().isEmpty || age.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نام و سن را وارد کنید.')));
+    final years = int.tryParse(latinDigits(age.text.trim()));
+    if (name.text.trim().isEmpty || years == null || years < 3 || years > 99) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نام و سن درست (۳ تا ۹۹) را وارد کنید.')));
       return;
     }
-    final message = 'درخواست ثبت‌نام در زورخانه ایج\nنام: ${name.text.trim()}\nسن: ${age.text.trim()}\nکلاس: $selected';
-    openLink(context, Uri(scheme: 'sms', path: contactPhone, query: 'body=${Uri.encodeComponent(message)}'));
+    final message = 'درخواست ثبت‌نام در زورخانه ایج\nنام: ${name.text.trim()}\nسن: $years\nکلاس: $selected';
+    openLink(context, Uri(scheme: 'sms', path: phoneNumber(), query: 'body=${Uri.encodeComponent(message)}'));
   }
 
   @override
@@ -62,16 +84,16 @@ class _ContactPageState extends State<ContactPage> {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const Text('راه‌های تماس (شماره و لینک‌ها نمونه‌اند)', style: _heading),
-          goldButton(Icons.call, 'تماس با مسئول زورخانه', () => openLink(context, Uri(scheme: 'tel', path: contactPhone))),
-          goldButton(Icons.campaign, 'کانال زورخانه', () => openLink(context, Uri.parse(channelUrl))),
-          goldButton(Icons.groups, 'گروه ورزشکاران', () => openLink(context, Uri.parse(groupUrl))),
+          const Text('راه‌های تماس ', style: _heading),
+          goldButton(Icons.call, 'تماس با مسئول زورخانه', () => openLink(context, Uri(scheme: 'tel', path: phoneNumber()))),
+          goldButton(Icons.campaign, 'کانال زورخانه', () => openLink(context, webUri(setting('channelUrl', channelUrl)))),
+          goldButton(Icons.groups, 'گروه ورزشکاران', () => openLink(context, webUri(setting('groupUrl', groupUrl)))),
           const SizedBox(height: 28),
           const Text('ثبت‌نام در کلاس', style: _heading),
           const SizedBox(height: 10),
           TextField(controller: name, decoration: const InputDecoration(labelText: 'نام و نام خانوادگی', border: OutlineInputBorder())),
           const SizedBox(height: 10),
-          TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'سن', border: OutlineInputBorder())),
+          TextField(controller: age, keyboardType: TextInputType.number, maxLength: 2, decoration: const InputDecoration(labelText: 'سن', border: OutlineInputBorder())),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -88,23 +110,30 @@ class _ContactPageState extends State<ContactPage> {
 }
 
 // عکس‌هایی که نامشان با «شماره حرکت_» شروع شود خودکار نمایش داده می‌شوند.
-class TrainingMedia extends StatelessWidget {
+class TrainingMedia extends StatefulWidget {
   const TrainingMedia({super.key, required this.number});
   final int number;
 
+  @override
+  State<TrainingMedia> createState() => _TrainingMediaState();
+}
+
+class _TrainingMediaState extends State<TrainingMedia> {
+  late final Future<List<String>> images = _load();
+
   Future<List<String>> _load() async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    return manifest.listAssets().where((p) => p.startsWith('assets/training/${number}_')).toList()..sort();
+    return manifest.listAssets().where((p) => p.startsWith('assets/training/${widget.number}_')).toList()..sort();
   }
 
   @override
   Widget build(BuildContext context) {
-    final video = videoLinks[number - 1];
+    final video = widget.number <= videoLinks.length ? videoLinks[widget.number - 1] : '';
     return Column(
       children: [
         const SizedBox(height: 12),
         FutureBuilder<List<String>>(
-          future: _load(),
+          future: images,
           builder: (context, snapshot) {
             final list = snapshot.data ?? const <String>[];
             if (list.isEmpty) return const SizedBox.shrink();
@@ -206,4 +235,35 @@ class PoemsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class LocationPage extends StatelessWidget {
+  const LocationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final place = latinDigits(setting('mapLocation', mapLocation)).replaceAll('٫', '.').replaceAll(' ', '').replaceAll('،', ',');
+    final text = setting('address', address);
+    return PageShell(
+      title: 'مکان و مسیر',
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Icon(Icons.location_on, color: gold, size: 72),
+          Text(text.isEmpty ? 'آدرس زورخانه هنوز ثبت نشده است.' : text, textAlign: TextAlign.center, style: _body),
+          if (place.isNotEmpty)
+            goldButton(Icons.directions, 'مسیریابی', () => openLink(context, Uri.parse('geo:$place?q=$place'))),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> shareApp(BuildContext context) async {
+  final url = setting('downloadUrl', downloadUrl);
+  if (url.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لینک دانلود برنامه هنوز ثبت نشده است.')));
+    return;
+  }
+  await SharePlus.instance.share(ShareParams(text: 'برنامه زورخانه شهر ایج را نصب کنید:\n$url'));
 }

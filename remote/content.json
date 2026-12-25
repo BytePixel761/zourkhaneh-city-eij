@@ -1,0 +1,14 @@
+{
+  "phone": "",
+  "channelUrl": "",
+  "groupUrl": "",
+  "address": "",
+  "mapLocation": "",
+  "downloadUrl": "",
+  "schedule": [],
+  "donation": {
+    "owner": "",
+    "card": "",
+    "sheba": ""
+  }
+}

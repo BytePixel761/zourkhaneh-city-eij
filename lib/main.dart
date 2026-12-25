@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'content.dart';
 import 'extras.dart';
+import 'features.dart';
 import 'pages.dart';
+import 'remote.dart';
 import 'training.dart';
 
-void main() => runApp(const ZurkhanehApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await loadCache();
+  await initReminders();
+  runApp(const ZurkhanehApp());
+  refreshRemote();
+}
 
 const navy = Color(0xFF03182B);
 const navy2 = Color(0xFF082744);
@@ -19,6 +29,10 @@ class ZurkhanehApp extends StatelessWidget {
     return MaterialApp(
       title: 'زورخانه شهر ایج',
       debugShowCheckedModeBanner: false,
+      // فارسی و راست‌به‌چپ برای تمام صفحه‌ها
+      locale: const Locale('fa'),
+      supportedLocales: const [Locale('fa')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Roboto',
@@ -29,42 +43,47 @@ class ZurkhanehApp extends StatelessWidget {
           surface: navy2,
         ),
       ),
-      home: const HomePage(),
+      home: ValueListenableBuilder<Map<String, dynamic>>(
+        valueListenable: remote,
+        builder: (_, __, ___) => HomePage(),
+      ),
     );
   }
 }
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  HomePage({super.key});
 
   void open(BuildContext context, Widget page) {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  void openNews(BuildContext context) => open(context, const EntryPage(title: 'اخبار و اطلاعیه‌ها', intro: 'تازه‌ترین خبرهای زورخانه', entries: news));
+  // صفحه باز هم با رسیدن داده جدید دوباره ساخته می‌شود.
+  void openLive(BuildContext context, Widget Function() page) => open(context, ValueListenableBuilder<Map<String, dynamic>>(valueListenable: remote, builder: (_, __, ___) => page()));
 
-  void openPrograms(BuildContext context) => open(context, const EntryPage(title: 'برنامه‌ها و رویدادها', intro: 'برنامه نمونه است و زمان‌های قطعی پس از اعلام زورخانه جایگزین می‌شود.', entries: programs));
+  void openNews(BuildContext context) => openLive(context, () => EntryPage(title: 'اخبار و اطلاعیه‌ها', intro: 'تازه‌ترین خبرهای زورخانه', entries: remoteEntries('news', Icons.campaign_rounded, news)));
 
-  void showSection(BuildContext context, String title) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('بخش «$title» در مرحله بعد تکمیل می‌شود.'),
-        backgroundColor: navy2,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+  void openHonors(BuildContext context) => openLive(context, () => EntryPage(title: 'مسابقات و افتخارات', intro: 'مسابقه‌ها و مقام‌های ورزشکاران ایج', entries: remoteEntries('honors', Icons.emoji_events_rounded, honors)));
+
+  void openPrograms(BuildContext context) => openLive(context, () => EntryPage(title: 'برنامه‌ها و رویدادها', intro: 'برنامه نمونه است و زمان‌های قطعی پس از اعلام زورخانه جایگزین می‌شود.', entries: remoteEntries('programs', Icons.event_rounded, programs)));
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         body: SafeArea(
           bottom: false,
-          child: CustomScrollView(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              final ok = await refreshRemote();
+              // وقتی به‌روزرسانی از راه دور غیرفعال است، پیام خطا نشان داده نمی‌شود.
+              if (!ok && remoteContentUrl.isNotEmpty && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('به‌روزرسانی انجام نشد.')));
+              }
+            },
+            child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _topHeader(context)),
+              SliverToBoxAdapter(child: NextClassCard()),
               SliverToBoxAdapter(child: _hero()),
               SliverToBoxAdapter(child: _sectionTitle('بخش‌های زورخانه')),
               SliverPadding(
@@ -73,30 +92,39 @@ class HomePage extends StatelessWidget {
                   delegate: SliverChildListDelegate([
                     _FeatureTile(icon: Icons.calendar_month_rounded, title: 'برنامه‌ها و رویدادها', onTap: () => openPrograms(context)),
                     _FeatureTile(icon: Icons.fitness_center_rounded, title: 'تمرینات و آموزش‌ها', onTap: () => open(context, const TrainingPage())),
-                    _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => open(context, const EntryPage(title: 'مسابقات و افتخارات', intro: 'مسابقه‌ها و مقام‌های ورزشکاران ایج', entries: honors))),
+                    _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => openHonors(context)),
                     _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => open(context, const EntryPage(title: 'معرفی زورخانه', intro: 'زورخانه، مکتب پهلوانی و جوانمردی', entries: about))),
                     _FeatureTile(icon: Icons.photo_library_rounded, title: 'گالری تصاویر', onTap: () => open(context, const GalleryPage())),
                     _FeatureTile(icon: Icons.campaign_rounded, title: 'اخبار و اطلاعیه‌ها', onTap: () => openNews(context)),
                     _FeatureTile(icon: Icons.contact_phone_rounded, title: 'تماس و ثبت‌نام', onTap: () => open(context, const ContactPage())),
                     _FeatureTile(icon: Icons.history_edu_rounded, title: 'پیشکسوتان و تاریخچه', onTap: () => open(context, const HeritagePage())),
                     _FeatureTile(icon: Icons.menu_book_rounded, title: 'شعر زورخانه', onTap: () => open(context, const PoemsPage())),
+                    _FeatureTile(icon: Icons.location_on_rounded, title: 'مکان و مسیر', onTap: () => openLive(context, () => LocationPage())),
+                    _FeatureTile(icon: Icons.share_rounded, title: 'معرفی برنامه به دوستان', onTap: () => shareApp(context)),
+                    _FeatureTile(icon: Icons.translate_rounded, title: 'واژه‌نامه زورخانه', onTap: () => open(context, const GlossaryPage())),
+                    _FeatureTile(icon: Icons.volunteer_activism_rounded, title: 'کمک به زورخانه', onTap: () => openLive(context, () => DonationPage())),
                   ]),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    mainAxisExtent: 118,
+                    mainAxisExtent: 76 + MediaQuery.textScalerOf(context).scale(42),
                   ),
                 ),
               ),
               SliverToBoxAdapter(child: _sectionTitle('در یک نگاه')),
               SliverToBoxAdapter(child: _informationPanels(context)),
-              const SliverToBoxAdapter(child: SizedBox(height: 110)),
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text('نسخه ۱.۲.۰', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFB7C5D2), fontSize: 11)),
+                ),
+              ),
             ],
+          ),
           ),
         ),
         bottomNavigationBar: _bottomBar(context),
-      ),
     );
   }
 
@@ -129,18 +157,14 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _roundAction(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(30),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: gold, width: 1.5),
-          color: navy2,
-        ),
-        child: Icon(icon, color: gold, size: 23),
+    return IconButton(
+      onPressed: onTap,
+      tooltip: 'اخبار و اطلاعیه‌ها',
+      icon: Icon(icon, color: gold, size: 23),
+      style: IconButton.styleFrom(
+        backgroundColor: navy2,
+        side: const BorderSide(color: gold, width: 1.5),
+        fixedSize: const Size(44, 44),
       ),
     );
   }
@@ -150,13 +174,9 @@ class HomePage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
-        child: Stack(
-          children: [
-            AspectRatio(
-              aspectRatio: 3.51,
-              child: Image.asset('assets/zurkhaneh_hero.jpg', fit: BoxFit.cover),
-            ),
-          ],
+        child: AspectRatio(
+          aspectRatio: 1024 / 430,
+          child: Image.asset('assets/zurkhaneh_hero.jpg', fit: BoxFit.cover),
         ),
       ),
     );
@@ -178,6 +198,7 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _informationPanels(BuildContext context) {
+    final upcoming = remoteEntries('programs', Icons.event_rounded, programs);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Column(
@@ -188,17 +209,16 @@ class HomePage extends StatelessWidget {
             action: 'مشاهده همه',
             onTap: () => openNews(context),
             child: Column(
-              children: const [
-                _NewsLine(title: 'اطلاعیه‌ها و اخبار زورخانه', date: 'آخرین اطلاعیه‌ها'),
-                Divider(color: Color(0x334F6C84), height: 16),
-                _NewsLine(title: 'برنامه تمرینات و فعالیت‌ها', date: 'به‌روزرسانی برنامه'),
+              children: [
+                for (final item in remoteEntries('news', Icons.campaign_rounded, news).take(2)) _NewsLine(title: item.$2),
+                if (remoteEntries('news', Icons.campaign_rounded, news).isEmpty) const _NewsLine(title: 'فعلاً خبری ثبت نشده است.'),
               ],
             ),
           ),
           const SizedBox(height: 12),
           _InfoPanel(
             icon: Icons.event_available_rounded,
-            title: 'رویدادهای پیش‌رو',
+            title: 'برنامه‌ها و رویدادها',
             action: 'جزئیات بیشتر',
             onTap: () => openPrograms(context),
             child: Row(
@@ -213,13 +233,13 @@ class HomePage extends StatelessWidget {
                   child: const Icon(Icons.emoji_events_rounded, color: gold, size: 48),
                 ),
                 const SizedBox(width: 14),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('رویدادها و مسابقات', style: TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.w800)),
-                      SizedBox(height: 7),
-                      Text('زمان‌بندی برنامه‌های آینده در این بخش نمایش داده می‌شود.', style: TextStyle(color: Color(0xFFD8E1EA), height: 1.5, fontSize: 12)),
+                      Text(upcoming.isEmpty ? 'برنامه‌ای ثبت نشده است.' : upcoming.first.$2, style: const TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 7),
+                      Text(upcoming.isEmpty ? '' : upcoming.first.$3, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD8E1EA), height: 1.5, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -232,42 +252,18 @@ class HomePage extends StatelessWidget {
   }
 
   Widget _bottomBar(BuildContext context) {
-    final items = [
-      (Icons.person_rounded, 'حساب کاربری'),
-      (Icons.home_rounded, 'خانه'),
-      (Icons.location_on_rounded, 'مکان و مسیر'),
-    ];
-    return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF061F37),
-        border: Border(top: BorderSide(color: gold2, width: 1.2)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 66,
-          child: Row(
-            children: List.generate(items.length, (i) {
-              final active = i == 1;
-              return Expanded(
-                child: InkWell(
-                  onTap: () {
-                    if (i != 1) showSection(context, items[i].$2);
-                  },
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(items[i].$1, color: active ? gold : const Color(0xFFD5B56E), size: active ? 27 : 23),
-                      const SizedBox(height: 3),
-                      Text(items[i].$2, style: TextStyle(color: active ? gold : cream, fontSize: 11, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
+    return NavigationBar(
+      backgroundColor: const Color(0xFF061F37),
+      selectedIndex: 0,
+      onDestinationSelected: (i) {
+        if (i == 1) open(context, const TrainingPage());
+        if (i == 2) open(context, const ContactPage());
+      },
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_rounded), label: 'خانه'),
+        NavigationDestination(icon: Icon(Icons.fitness_center_rounded), label: 'تمرینات'),
+        NavigationDestination(icon: Icon(Icons.contact_phone_rounded), label: 'تماس'),
+      ],
     );
   }
 }
@@ -331,7 +327,7 @@ class _InfoPanel extends StatelessWidget {
               Icon(icon, color: gold, size: 21),
               const SizedBox(width: 8),
               Expanded(child: Text(title, style: const TextStyle(color: gold, fontSize: 15, fontWeight: FontWeight.w900))),
-              InkWell(onTap: onTap, child: Text(action, style: const TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700))),
+              TextButton(onPressed: onTap, child: Text(action, style: const TextStyle(color: gold, fontSize: 11, fontWeight: FontWeight.w700))),
             ],
           ),
           const SizedBox(height: 13),
@@ -343,19 +339,20 @@ class _InfoPanel extends StatelessWidget {
 }
 
 class _NewsLine extends StatelessWidget {
-  const _NewsLine({required this.title, required this.date});
+  const _NewsLine({required this.title});
   final String title;
-  final String date;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(Icons.article_outlined, color: gold, size: 25),
-        const SizedBox(width: 10),
-        Expanded(child: Text(title, style: const TextStyle(color: cream, fontSize: 13, fontWeight: FontWeight.w700))),
-        Text(date, style: const TextStyle(color: Color(0xFFB7C5D2), fontSize: 10)),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          const Icon(Icons.article_outlined, color: gold, size: 25),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: const TextStyle(color: cream, fontSize: 13, fontWeight: FontWeight.w700))),
+        ],
+      ),
     );
   }
 }

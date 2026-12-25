@@ -36,9 +36,7 @@ class PageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         appBar: AppBar(
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           centerTitle: true,
@@ -47,7 +45,6 @@ class PageShell extends StatelessWidget {
           shape: const Border(bottom: BorderSide(color: gold2, width: 1.2)),
         ),
         body: SafeArea(child: body),
-      ),
     );
   }
 }
@@ -76,6 +73,7 @@ class EntryPage extends StatelessWidget {
                 side: const BorderSide(color: gold2),
               ),
               child: ExpansionTile(
+                key: PageStorageKey<String>('$title-${e.$2}'),
                 leading: Icon(e.$1, color: gold),
                 title: Text(e.$2, style: const TextStyle(color: cream, fontSize: 14, fontWeight: FontWeight.w800)),
                 shape: const Border(),

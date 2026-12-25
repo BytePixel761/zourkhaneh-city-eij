@@ -49,3 +49,10 @@ const siteGuides = [
   ('سلام باستانی', 'https://avayemorshed.ir/?p=287'),
   ('ورزش‌های زورخانه‌ای', 'https://avayemorshed.ir/?p=126'),
 ];
+
+// آدرس عمومی فایل content.json برای به‌روزرسانی از راه دور (خالی = غیرفعال).
+const remoteContentUrl = '';
+// مقدارهای زیر از content.json هم قابل تغییرند.
+const address = '';
+const mapLocation = ''; // به شکل 'عرض,طول'
+const downloadUrl = '';
