@@ -26,7 +26,7 @@ const about = <Entry>[
 ];
 
 const news = <Entry>[
-  (Icons.campaign_rounded, 'به برنامه زورخانه شهر ایج خوش آمدید', 'اطلاعیه‌های زورخانه در این صفحه قرار می‌گیرد.'),
+  (Icons.campaign_rounded, 'به برنامه زورخانه محبین اهل بیت شهر ایج خوش آمدید', 'اطلاعیه‌های زورخانه در این صفحه قرار می‌گیرد.'),
 ];
 
 class PageShell extends StatelessWidget {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'content.dart';
+import 'culture.dart';
+import 'daily.dart';
 import 'extras.dart';
 import 'features.dart';
 import 'pages.dart';
@@ -13,6 +15,8 @@ Future<void> main() async {
   await initReminders();
   runApp(const ZurkhanehApp());
   refreshRemote();
+  // با برگشتن به برنامه، اطلاعات دوباره بررسی می‌شود.
+  AppLifecycleListener(onResume: refreshRemote);
 }
 
 const navy = Color(0xFF03182B);
@@ -27,7 +31,7 @@ class ZurkhanehApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'زورخانه شهر ایج',
+      title: 'زورخانه محبین اهل بیت شهر ایج',
       debugShowCheckedModeBanner: false,
       // فارسی و راست‌به‌چپ برای تمام صفحه‌ها
       locale: const Locale('fa'),
@@ -84,6 +88,7 @@ class HomePage extends StatelessWidget {
             slivers: [
               SliverToBoxAdapter(child: _topHeader(context)),
               SliverToBoxAdapter(child: NextClassCard()),
+              const SliverToBoxAdapter(child: DailyVerseCard()),
               SliverToBoxAdapter(child: _hero()),
               SliverToBoxAdapter(child: _sectionTitle('بخش‌های زورخانه')),
               SliverPadding(
@@ -94,6 +99,11 @@ class HomePage extends StatelessWidget {
                     _FeatureTile(icon: Icons.fitness_center_rounded, title: 'تمرینات و آموزش‌ها', onTap: () => open(context, const TrainingPage())),
                     _FeatureTile(icon: Icons.emoji_events_rounded, title: 'مسابقات و افتخارات', onTap: () => openHonors(context)),
                     _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => open(context, const EntryPage(title: 'معرفی زورخانه', intro: 'زورخانه، مکتب پهلوانی و جوانمردی', entries: about))),
+                    _FeatureTile(icon: Icons.handshake_rounded, title: 'آداب زورخانه و پهلوانی', onTap: () => open(context, const EntryPage(title: 'آداب زورخانه و پهلوانی', intro: 'ادب، فروتنی و جوانمردی', entries: etiquette))),
+                    _FeatureTile(icon: Icons.auto_stories_rounded, title: 'تاریخ زورخانه در ایران', onTap: () => open(context, const EntryPage(title: 'تاریخ زورخانه در ایران', intro: 'مروری کوتاه بر گذشته تا امروز', entries: iranHistory))),
+                    _FeatureTile(icon: Icons.military_tech_rounded, title: 'پهلوانان نامدار', onTap: () => open(context, const ChampionsPage())),
+                    _FeatureTile(icon: Icons.family_restroom_rounded, title: 'راهنمای تازه‌واردان', onTap: () => openLive(context, () => EntryPage(title: 'راهنمای تازه‌واردان و والدین', intro: 'پیش از نخستین جلسه بخوانید', entries: newcomerGuide()))),
+                    _FeatureTile(icon: Icons.medical_services_rounded, title: 'کمک‌های اولیه', onTap: () => open(context, const EntryPage(title: 'آسیب‌ها و کمک‌های اولیه', intro: 'کارهای لازم هنگام آسیب', entries: firstAid))),
                     _FeatureTile(icon: Icons.photo_library_rounded, title: 'گالری تصاویر', onTap: () => open(context, const GalleryPage())),
                     _FeatureTile(icon: Icons.campaign_rounded, title: 'اخبار و اطلاعیه‌ها', onTap: () => openNews(context)),
                     _FeatureTile(icon: Icons.contact_phone_rounded, title: 'تماس و ثبت‌نام', onTap: () => open(context, const ContactPage())),
@@ -114,10 +124,18 @@ class HomePage extends StatelessWidget {
               ),
               SliverToBoxAdapter(child: _sectionTitle('در یک نگاه')),
               SliverToBoxAdapter(child: _informationPanels(context)),
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Text('نسخه ۱.۲.۰', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFB7C5D2), fontSize: 11)),
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: ValueListenableBuilder<DateTime?>(
+                    valueListenable: updatedAt,
+                    builder: (_, time, __) {
+                      final age = time == null ? null : DateTime.now().difference(time).inDays;
+                      final note = age == null ? '' : '
+آخرین دریافت اطلاعات: ${age < 1 ? 'کمتر از یک روز پیش' : '$age روز پیش'}';
+                      return Text('نسخه ۱.۶.۱$note', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB7C5D2), fontSize: 11));
+                    },
+                  ),
                 ),
               ),
             ],
@@ -142,14 +160,14 @@ class HomePage extends StatelessWidget {
       child: Row(
         children: [
           ClipOval(child: Image.asset('assets/logo.png', width: 56, height: 56, fit: BoxFit.cover, cacheWidth: 192)),
-          const Spacer(),
-          Column(
-            children: const [
+          const Expanded(
+            child: Column(
+              children: [
               Text('زورخانه', style: TextStyle(color: gold, fontSize: 31, fontWeight: FontWeight.w900, letterSpacing: 1)),
-              Text('شهر ایج', style: TextStyle(color: cream, fontSize: 19, fontWeight: FontWeight.w700)),
+              Text('محبین اهل بیت شهر ایج', textAlign: TextAlign.center, style: TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.w700)),
             ],
+            ),
           ),
-          const Spacer(),
           _roundAction(Icons.notifications_active_outlined, () => openNews(context)),
         ],
       ),

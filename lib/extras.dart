@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'content.dart';
 import 'main.dart';
@@ -26,6 +28,14 @@ Future<void> openLink(BuildContext context, Uri uri) async {
   if (uri.host == 'example.com' || uri.path == '09000000000') {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اطلاعات تماس هنوز ثبت نشده است.')));
     return;
+  }
+  if (uri.scheme == 'http' || uri.scheme == 'https') {
+    try {
+      await InternetAddress.lookup(uri.host).timeout(const Duration(seconds: 4));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اینترنت در دسترس نیست. این مطلب به اینترنت نیاز دارد.')));
+      return;
+    }
   }
   var ok = false;
   try {
@@ -60,6 +70,19 @@ class _ContactPageState extends State<ContactPage> {
   final age = TextEditingController();
   String selected = classNames.first;
 
+  // فرم ثبت‌نام روی گوشی می‌ماند تا دوباره تایپ نشود.
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      name.text = p.getString('reg_name') ?? '';
+      age.text = p.getString('reg_age') ?? '';
+      final c = p.getString('reg_class');
+      if (classNames.contains(c)) setState(() => selected = c!);
+    });
+  }
+
   @override
   void dispose() {
     name.dispose();
@@ -73,7 +96,13 @@ class _ContactPageState extends State<ContactPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نام و سن درست (۳ تا ۹۹) را وارد کنید.')));
       return;
     }
-    final message = 'درخواست ثبت‌نام در زورخانه ایج\nنام: ${name.text.trim()}\nسن: $years\nکلاس: $selected';
+    final savedName = name.text;
+    SharedPreferences.getInstance().then((p) {
+      p.setString('reg_name', savedName);
+      p.setString('reg_age', '$years');
+      p.setString('reg_class', selected);
+    });
+    final message = 'درخواست ثبت‌نام در زورخانه محبین اهل بیت شهر ایج\nنام: ${name.text.trim()}\nسن: $years\nکلاس: $selected';
     openLink(context, Uri(scheme: 'sms', path: phoneNumber(), query: 'body=${Uri.encodeComponent(message)}'));
   }
 
@@ -148,9 +177,7 @@ class _TrainingMediaState extends State<TrainingMedia> {
             );
           },
         ),
-        if (video.isEmpty)
-          const Text('مطلب آموزشی تکمیلی هنوز اضافه نشده است.', style: _body)
-        else
+        if (video.isNotEmpty)
           goldButton(Icons.play_circle, 'مطلب آموزشی در آوای مرشد', () => openLink(context, Uri.parse(video))),
       ],
     );
@@ -169,7 +196,7 @@ class HeritagePage extends StatelessWidget {
         children: [
           const Text('محتوای این صفحه نمونه است و واقعیت تاریخی نیست.', style: _body),
           const SizedBox(height: 16),
-          const Text('تاریخچه زورخانه ایج', style: _heading),
+          const Text('تاریخچه زورخانه محبین اهل بیت شهر ایج', style: _heading),
           for (final h in history)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -265,5 +292,5 @@ Future<void> shareApp(BuildContext context) async {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لینک دانلود برنامه هنوز ثبت نشده است.')));
     return;
   }
-  await SharePlus.instance.share(ShareParams(text: 'برنامه زورخانه شهر ایج را نصب کنید:\n$url'));
+  await SharePlus.instance.share(ShareParams(text: 'برنامه زورخانه محبین اهل بیت شهر ایج را نصب کنید:\n$url'));
 }

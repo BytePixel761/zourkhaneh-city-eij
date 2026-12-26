@@ -19,12 +19,30 @@ Map<String, dynamic>? _parse(String text) {
   }
 }
 
+// زمان آخرین دریافت موفق از اینترنت
+final updatedAt = ValueNotifier<DateTime?>(null);
+const _timeKey = 'remote_updated_at';
+
+int _revision(Map<String, dynamic>? data) {
+  final value = data?['revision'];
+  return value is int ? value : 0;
+}
+
 Future<void> loadCache() async {
+  Map<String, dynamic>? bundled, cached;
+  try {
+    bundled = _parse(await rootBundle.loadString('remote/content.json'));
+  } catch (_) {}
+  DateTime? time;
   try {
     final prefs = await SharedPreferences.getInstance();
-    // اگر نسخه دریافتی ذخیره نشده باشد، فایل همراه برنامه خوانده می‌شود.
-    remote.value = _parse(prefs.getString(_cacheKey) ?? await rootBundle.loadString('remote/content.json')) ?? {};
+    cached = _parse(prefs.getString(_cacheKey) ?? '');
+    time = DateTime.tryParse(prefs.getString(_timeKey) ?? '');
   } catch (_) {}
+  // نسخه تازه‌تر برنامه نباید پشت حافظه قدیمی پنهان بماند.
+  final useCache = cached != null && _revision(cached) >= _revision(bundled);
+  remote.value = (useCache ? cached : bundled) ?? {};
+  updatedAt.value = useCache ? time : null;
 }
 
 Future<bool> refreshRemote() async {
@@ -35,9 +53,15 @@ Future<bool> refreshRemote() async {
     final text = utf8.decode(response.bodyBytes);
     final data = _parse(text);
     if (data == null) return false;
-    remote.value = data;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cacheKey, text);
+    // داده تکراری اعمال نمی‌شود تا اعلان‌ها بی‌دلیل پاک نشوند.
+    if (text != prefs.getString(_cacheKey)) {
+      remote.value = data;
+      await prefs.setString(_cacheKey, text);
+    }
+    final now = DateTime.now();
+    await prefs.setString(_timeKey, now.toIso8601String());
+    updatedAt.value = now;
     return true;
   } catch (_) {
     return false;
