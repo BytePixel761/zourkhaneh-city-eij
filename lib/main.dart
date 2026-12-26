@@ -131,8 +131,7 @@ class HomePage extends StatelessWidget {
                     valueListenable: updatedAt,
                     builder: (_, time, __) {
                       final age = time == null ? null : DateTime.now().difference(time).inDays;
-                      final note = age == null ? '' : '
-آخرین دریافت اطلاعات: ${age < 1 ? 'کمتر از یک روز پیش' : '$age روز پیش'}';
+                      final note = age == null ? '' : '\nآخرین دریافت اطلاعات: ${age < 1 ? 'کمتر از یک روز پیش' : '$age روز پیش'}';
                       return Text('نسخه ۱.۶.۱$note', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB7C5D2), fontSize: 11));
                     },
                   ),
