@@ -101,7 +101,7 @@ class HomePage extends StatelessWidget {
                     _FeatureTile(icon: Icons.insights_rounded, title: 'معرفی زورخانه', onTap: () => open(context, const EntryPage(title: 'معرفی زورخانه', intro: 'زورخانه، مکتب پهلوانی و جوانمردی', entries: about))),
                     _FeatureTile(icon: Icons.handshake_rounded, title: 'آداب زورخانه و پهلوانی', onTap: () => open(context, const EntryPage(title: 'آداب زورخانه و پهلوانی', intro: 'ادب، فروتنی و جوانمردی', entries: etiquette))),
                     _FeatureTile(icon: Icons.auto_stories_rounded, title: 'تاریخ زورخانه در ایران', onTap: () => open(context, const EntryPage(title: 'تاریخ زورخانه در ایران', intro: 'مروری کوتاه بر گذشته تا امروز', entries: iranHistory))),
-                    _FeatureTile(icon: Icons.military_tech_rounded, title: 'پهلوانان نامدار', onTap: () => open(context, const ChampionsPage())),
+                    _FeatureTile(icon: Icons.military_tech_rounded, title: 'پهلوانان نامدار', onTap: () => open(context, const EntryPage(title: 'پهلوانان نامدار ایران', intro: 'زندگی‌نامه کوتاه', entries: champions))),
                     _FeatureTile(icon: Icons.family_restroom_rounded, title: 'راهنمای تازه‌واردان', onTap: () => openLive(context, () => EntryPage(title: 'راهنمای تازه‌واردان و والدین', intro: 'پیش از نخستین جلسه بخوانید', entries: newcomerGuide()))),
                     _FeatureTile(icon: Icons.medical_services_rounded, title: 'کمک‌های اولیه', onTap: () => open(context, const EntryPage(title: 'آسیب‌ها و کمک‌های اولیه', intro: 'کارهای لازم هنگام آسیب', entries: firstAid))),
                     _FeatureTile(icon: Icons.photo_library_rounded, title: 'گالری تصاویر', onTap: () => open(context, const GalleryPage())),
@@ -133,7 +133,7 @@ class HomePage extends StatelessWidget {
                       final age = time == null ? null : DateTime.now().difference(time).inDays;
                       final note = age == null ? '' : '
 آخرین دریافت اطلاعات: ${age < 1 ? 'کمتر از یک روز پیش' : '$age روز پیش'}';
-                      return Text('نسخه ۱.۶.۱$note', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB7C5D2), fontSize: 11));
+                      return Text('نسخه ۱.۶.۰$note', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB7C5D2), fontSize: 11));
                     },
                   ),
                 ),
