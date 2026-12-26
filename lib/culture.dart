@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'extras.dart';
+import 'main.dart';
 import 'pages.dart';
 import 'remote.dart';
 
@@ -24,15 +26,50 @@ const iranHistory = <Entry>[
   (Icons.architecture_rounded, 'معماری زورخانه سنتی', 'سقف گنبدی، در کوتاه، گود چندضلعی در میانه، سردم مرشد و جایگاه تماشاگران از نشانه‌های آن است.'),
 ];
 
-const champions = <Entry>[
-  (Icons.auto_stories_rounded, 'رستم', 'جهان‌پهلوان اسطوره‌ای شاهنامه؛ نماد نیرومندی، خردمندی و پاسداری از ایران.'),
-  (Icons.military_tech_rounded, 'پوریای ولی', 'پهلوان محمود خوارزمی، پهلوان و شاعر و عارف سده‌های هفتم و هشتم قمری، با تخلص «قتالی». آرامگاهش در خیوه (ازبکستان) است و زورخانه‌کاران او را نماد فروتنی می‌دانند.'),
-  (Icons.military_tech_rounded, 'پهلوان ابراهیم یزدی', 'مشهور به «یزدی بزرگ»، زاده ۱۲۰۸ خورشیدی در تفت و از پهلوانان نامور دوره قاجار.'),
-  (Icons.military_tech_rounded, 'پهلوان اکبر خراسانی', 'از پهلوانان نامدار و صاحب بازوبند دوره قاجار.'),
-  (Icons.military_tech_rounded, 'حاج سید حسن رزاز', 'معروف به «شجاعت»، پهلوان صاحب بازوبند تهران که به مردم‌داری و دینداری نامور بود.'),
-  (Icons.emoji_events_rounded, 'جهان‌پهلوان غلامرضا تختی', 'زاده ۱۳۰۹ در تهران. طلای المپیک ۱۹۵۶، نقره ۱۹۵۲ و ۱۹۶۰ و قهرمانی جهان در ۱۹۵۹ و ۱۹۶۱. پس از زلزله بوئین‌زهرا (۱۳۴۱) برای زلزله‌زدگان کمک گردآوری کرد. دی ۱۳۴۶ درگذشت.'),
-  (Icons.favorite_rounded, 'پهلوان شهید ابراهیم هادی', 'زاده ۱۳۳۶ در تهران؛ اهل ورزش باستانی و کشتی که به اخلاق و جوانمردی شناخته می‌شد. در بهمن ۱۳۶۱ در فکه به شهادت رسید. کتاب «سلام بر ابراهیم» درباره اوست.'),
+// (نام، زندگی‌نامه، نام منبع، نشانی منبع). پیش از تغییر، منبع را بررسی کنید.
+const champions = [
+  ('رستم', 'جهان‌پهلوان اسطوره‌ای (نه شخصیت تاریخی) شاهنامه؛ نماد نیرومندی و پاسداری از ایران.', 'شاهنامه فردوسی', ''),
+  ('پوریای ولی', 'پهلوان محمود خوارزمی، پهلوان، عارف و شاعر سده‌های هفتم و هشتم قمری با تخلص «قتالی». منابع درگذشت او را سال ۷۲۲ قمری در خیوه نوشته‌اند.', 'ویکی‌فقه', 'https://fa.wikifeqh.ir/قتالی'),
+  ('پهلوان ابراهیم یزدی', 'مشهور به «یزدی بزرگ»، زاده ۱۲۰۸ خورشیدی در تفت و از پهلوانان نامور دوره قاجار.', 'آبادیس', 'https://abadis.ir/fatofa/ابراهیم-حلاج-یزدی/'),
+  ('پهلوان اکبر خراسانی', 'از پهلوانان صاحب بازوبند پهلوانی.', 'خبرگزاری مهر', 'https://www.mehrnews.com/news/808561/%D8%A2%DB%8C%DB%8C%D9%86-%D9%BE%D9%87%D9%84%D9%88%D8%A7%D9%86%DB%8C-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%BE%DB%8C%D8%B4%DB%8C%D9%86%D9%87-%D8%A7%DB%8C-%D8%A8%D9%87-%D8%AF%D8%B1%D8%A7%D8%B2%D8%A7%DB%8C-%D8%AA%D8%A7%D8%B1%DB%8C%D8%AE'),
+  ('حاج سید حسن رزاز (شجاعت)', 'زاده ۱۲۵۷ خورشیدی در تهران؛ پهلوان دوره قاجار و پهلوی که به اخلاق، شجاعت و دینداری الگوی پهلوانان روزگارش بود.', 'همشهری آنلاین', 'https://www.hamshahrionline.ir/news/950830/'),
+  ('جهان‌پهلوان غلامرضا تختی', 'زاده ۵ شهریور ۱۳۰۹ در خانی‌آباد تهران. طلای المپیک ۱۹۵۶، نقره ۱۹۵۲ و ۱۹۶۰ و طلای جهان در ۱۹۵۹ و ۱۹۶۱. در ۱۳۴۱ پیشگام کمک‌رسانی به زلزله‌زدگان بوئین‌زهرا شد. در دی ۱۳۴۶ درگذشت.', 'PBS Frontline (انگلیسی)', 'https://www.pbs.org/wgbh/pages/frontline/tehranbureau/2012/01/profile-gholamreza-takhti-world-champion-wrestler-iranian-patriot.html'),
+  ('پهلوان شهید ابراهیم هادی', 'زاده ۱ اردیبهشت ۱۳۳۶ در تهران. ورزش را با ورزش باستانی آغاز کرد و در کشتی و والیبال توانا بود. ۲۲ بهمن ۱۳۶۱ در فکه به شهادت رسید و پیکرش یافت نشد.', 'خبرگزاری مهر', 'https://www.mehrnews.com/news/4541024/%D8%A7%D8%A8%D8%B1%D8%A7%D9%87%DB%8C%D9%85-%D9%87%D8%A7%D8%AF%DB%8C-%D8%AF%D9%84-%D9%87%D8%A7'),
 ];
+
+class ChampionsPage extends StatelessWidget {
+  const ChampionsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'پهلوانان نامدار ایران',
+      body: ListView(padding: const EdgeInsets.all(18), children: [
+        const Text('زندگی‌نامه کوتاه همراه با منبع. باز کردن منبع به اینترنت نیاز دارد.', style: TextStyle(color: cream, height: 1.8)),
+        for (final c in champions)
+          Card(
+            color: navy2,
+            margin: const EdgeInsets.only(top: 12),
+            child: ExpansionTile(
+              key: PageStorageKey<String>(c.$1),
+              leading: const Icon(Icons.military_tech_rounded, color: gold),
+              title: Text(c.$1, style: const TextStyle(color: cream, fontSize: 14, fontWeight: FontWeight.w800)),
+              shape: const Border(),
+              childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(c.$2, style: const TextStyle(color: Color(0xFFD8E1EA), height: 1.8)),
+                if (c.$4.isEmpty)
+                  Text('منبع: ${c.$3}', style: const TextStyle(color: gold2, height: 2.4))
+                else
+                  TextButton.icon(onPressed: () => openLink(context, Uri.parse(c.$4)), icon: const Icon(Icons.open_in_new, size: 18), label: Text('منبع: ${c.$3}')),
+              ],
+            ),
+          ),
+      ]),
+    );
+  }
+}
 
 List<Entry> newcomerGuide() {
   final minAge = setting('minAge', '');
